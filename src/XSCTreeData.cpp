@@ -1,103 +1,84 @@
 #include "XSCTreeData.h"
 #include "InfoAction.h"
+
 #include <Application.h>
-
-#include <QtCore>
-#include <QtDebug>
-#include <QJsonObject>
 #include <QJsonArray>
-#include <QStringList>
-#include <algorithm>
-#include <iostream>
-#include <iostream>
 #include <QJsonDocument>
-#include <QJsonValue>
-
-Q_PLUGIN_METADATA(IID "nl.BioVault.XSCTreeData")
 
 using namespace mv;
 
+namespace {
 
-
-XSCTreeData::~XSCTreeData(void)
+// A leaf is any node without a non-empty "children" array. Names are collected
+// recursively, then sorted by setTreeDataRaw for callers that expect stable order.
+void appendLeafNames(const QJsonObject& node, QStringList& names)
 {
+    const auto children = node.value("children").toArray();
+    if (children.isEmpty()) {
+        const auto name = node.value("name").toString();
+        if (!name.isEmpty())
+            names.append(name);
+        return;
+    }
 
+    for (const auto& child : children) {
+        if (child.isObject())
+            appendLeafNames(child.toObject(), names);
+    }
 }
+
+QStringList extractLeafNames(const QJsonObject& root)
+{
+    QStringList names;
+    appendLeafNames(root, names);
+    return names;
+}
+
+} // namespace
+
+XSCTreeData::~XSCTreeData() = default;
 
 void XSCTreeData::fromVariantMap(const QVariantMap& variantMap)
 {
     RawData::fromVariantMap(variantMap);
 
+    // Keep the established serialization key for compatibility with saved data.
     if (variantMap.contains("CSV:TreeData")) {
-        QJsonDocument doc = QJsonDocument::fromJson(variantMap["CSV:TreeData"].toByteArray());
-        setTreeDataRaw(doc.object());
+        const auto document = QJsonDocument::fromJson(variantMap["CSV:TreeData"].toByteArray());
+        setTreeDataRaw(document.object());
     }
 }
 
 QVariantMap XSCTreeData::toVariantMap() const
-{ 
-    QVariantMap variantMap = RawData::toVariantMap();
-    
-    QJsonDocument doc(_data);
-
-    variantMap["CSV:TreeData"] = doc.toJson();
-
+{
+    auto variantMap = RawData::toVariantMap();
+    variantMap["CSV:TreeData"] = QJsonDocument(_data).toJson();
     return variantMap;
 }
 
 void XSCTreeData::init()
 {
-
-
+    // Raw tree data has no additional initialization requirements.
 }
 
-
-void extractNames(const QJsonObject& obj, QStringList& names) {
-    const auto children = obj.value("children").toArray();
-    if (children.isEmpty()) {
-        const auto name = obj.value("name").toString();
-        if (!name.isEmpty())
-            names.append(name);
-        return;
-    }
-    for (const auto& child : children)
-        if (child.isObject())
-            extractNames(child.toObject(), names);
-}
-
-QStringList getNames(const QJsonObject& root) {
-    QStringList names;
-    extractNames(root, names);
-    return names;
-}
-
-
-
-Dataset<DatasetImpl> XSCTreeData::createDataSet(const QString& guid /*= ""*/) const
+Dataset<DatasetImpl> XSCTreeData::createDataSet(const QString& guid) const
 {
-    auto dataset = Dataset<DatasetImpl>(new XSCTree(getName(), true, guid));
-    return dataset;
+    return Dataset<DatasetImpl>(new XSCTree(getName(), true, guid));
 }
 
-
-void XSCTreeData::setTreeDataRaw(QJsonObject jsonString)
+void XSCTreeData::setTreeDataRaw(QJsonObject treeData)
 {
-    //sortJsonObject(jsonString);
+    _data = treeData;
 
-    
-    //qDebug() << "**************************************************";
-    _data = jsonString;
-    _leafNames.clear();
-    _leafNames = getNames(_data);
+    // The leaf list is derived from the tree and kept alphabetically ordered.
+    _leafNames = extractLeafNames(_data);
     _leafNames.sort();
-    //std::cout<< "Species names: " << _speciesNames.join(", ").toStdString() << std::endl;
-    //qDebug() << "**************************************************";
-
 }
 
-void XSCTreeData::setTreeLeafNamesRaw(QStringList jsonString)
+void XSCTreeData::setTreeLeafNamesRaw(QStringList leafNames)
 {
-    _leafNames = jsonString;
+    // Unlike setTreeDataRaw, this setter preserves the supplied order.
+    _leafNames = leafNames;
 }
 
 QJsonObject& XSCTreeData::getTreeDataRaw()
@@ -110,7 +91,7 @@ QStringList& XSCTreeData::getTreeLeafNamesRaw()
     return _leafNames;
 }
 
-XSCTreeDataFactory::XSCTreeDataFactory() 
+XSCTreeDataFactory::XSCTreeDataFactory()
 {
     setIconByName("sitemap");
 }
@@ -124,9 +105,7 @@ void XSCTree::init()
 {
     setIconByName("sitemap");
     _infoAction = QSharedPointer<InfoAction>::create(nullptr, *this);
-
     addAction(*_infoAction.get());
-
 }
 
 std::vector<std::uint32_t>& XSCTree::getSelectionIndices()
@@ -134,8 +113,9 @@ std::vector<std::uint32_t>& XSCTree::getSelectionIndices()
     return getSelection<XSCTree>()->indices;
 }
 
-void XSCTree::setSelectionIndices(const std::vector<std::uint32_t>& indices)
+void XSCTree::setSelectionIndices(const std::vector<std::uint32_t>& /*indices*/)
 {
+    // Reference trees are not selectable; retain the required dataset API hook.
 }
 
 bool XSCTree::canSelect() const
@@ -160,54 +140,49 @@ bool XSCTree::canSelectInvert() const
 
 void XSCTree::selectAll()
 {
+    // Selection is unsupported for this dataset type.
 }
 
 void XSCTree::selectNone()
 {
+    // Selection is unsupported for this dataset type.
 }
 
 void XSCTree::selectInvert()
 {
+    // Selection is unsupported for this dataset type.
 }
 
-void XSCTree::setTreeData(QJsonObject jsonString)
+void XSCTree::setTreeData(QJsonObject treeData)
 {
-    //qDebug() << "%%3ItsSetting3%%";
-    getRawData<XSCTreeData>()->setTreeDataRaw(jsonString);
-    //qDebug()<< "jsonString"<<jsonString;
-    //qDebug() << "%%3ItsSetting3%%";
-    //getRawData<XSCTreeData>()->changed();
+    getRawData<XSCTreeData>()->setTreeDataRaw(treeData);
 }
-void XSCTree::setTreeLeafNames(QStringList jsonString)
+
+void XSCTree::setTreeLeafNames(QStringList leafNames)
 {
-    getRawData<XSCTreeData>()->setTreeLeafNamesRaw(jsonString);
+    getRawData<XSCTreeData>()->setTreeLeafNamesRaw(leafNames);
 }
+
 QJsonObject& XSCTree::getTreeData()
 {
-    return  getRawData<XSCTreeData>()->getTreeDataRaw();
+    return getRawData<XSCTreeData>()->getTreeDataRaw();
 }
 
 QStringList& XSCTree::getTreeLeafNames()
 {
-    return  getRawData<XSCTreeData>()->getTreeLeafNamesRaw();
+    return getRawData<XSCTreeData>()->getTreeLeafNamesRaw();
 }
 
 void XSCTree::fromVariantMap(const QVariantMap& variantMap)
 {
     DatasetImpl::fromVariantMap(variantMap);
-
     getRawData<XSCTreeData>()->fromParentVariantMap(variantMap);
     events().notifyDatasetDataSelectionChanged(this);
-
-
 }
 
 QVariantMap XSCTree::toVariantMap() const
 {
     auto variantMap = DatasetImpl::toVariantMap();
-
     getRawData<XSCTreeData>()->insertIntoVariantMap(variantMap);
-
     return variantMap;
 }
-

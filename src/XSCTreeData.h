@@ -1,163 +1,130 @@
 #pragma once
+
 #include "XSCTreeData_export.h"
+
 #include <RawData.h>
 #include <Set.h>
-#include <QJsonObject>
-using namespace mv;
-using namespace mv::plugin;
 
-// =============================================================================
-// Data Type
-// =============================================================================
+#include <QJsonObject>
+#include <QSharedPointer>
+#include <QStringList>
+
+#include <cstdint>
+#include <vector>
+
 class InfoAction;
+
+// Registered ManiVault data type identifier.
 const mv::DataType XSCTreeType = mv::DataType(QString("XSCTree"));
 
-// =============================================================================
-// Raw Data
-// =============================================================================
-
+/** Raw storage for the reference tree JSON and its leaf names. */
 class XSCTREEDATA_EXPORT XSCTreeData : public mv::plugin::RawData
 {
 public:
-
-    XSCTreeData(PluginFactory* factory) : mv::plugin::RawData(factory, XSCTreeType) { }
-    ~XSCTreeData(void) override;
+    XSCTreeData(mv::plugin::PluginFactory* factory) : mv::plugin::RawData(factory, XSCTreeType) {}
+    ~XSCTreeData() override;
 
     void init() override;
 
     /**
-     * Create dataset for raw data
-     * @param guid Globally unique dataset identifier (use only for deserialization)
-     * @return Smart pointer to dataset
+     * Create the dataset wrapper for this raw data.
+     * @param guid Dataset identifier, used when restoring a saved dataset.
+     * @return The dataset wrapper.
      */
-    Dataset<mv::DatasetImpl> createDataSet(const QString& guid = "") const override;
-    void setTreeDataRaw(QJsonObject jsonString);
-    void setTreeLeafNamesRaw(QStringList jsonString);
+    mv::Dataset<mv::DatasetImpl> createDataSet(const QString& guid = "") const override;
+
+    /** Replace the tree and rebuild its alphabetically sorted leaf-name list. */
+    void setTreeDataRaw(QJsonObject treeData);
+
+    /** Replace the leaf-name list, preserving the supplied order. */
+    void setTreeLeafNamesRaw(QStringList leafNames);
+
+    /** Get mutable access to the stored tree JSON. */
     QJsonObject& getTreeDataRaw();
+
+    /** Get mutable access to the stored leaf-name list. */
     QStringList& getTreeLeafNamesRaw();
-public: // Serialization
 
-    /**
-     * Load widget action from variant
-     * @param Variant representation of the widget action
-     */
+    /** Serialize and restore the raw tree data through ManiVault variant maps. */
     void fromVariantMap(const QVariantMap& variantMap) override;
-
-    /**
-     * Save widget action to variant
-     * @return Variant representation of the widget action
-     */
     QVariantMap toVariantMap() const override;
+
 private:
     QJsonObject _data;
     QStringList _leafNames;
 };
 
-class  XSCTREEDATA_EXPORT XSCTree : public mv::DatasetImpl
+/** Dataset interface exposing tree structure and leaf names to other plugins. */
+class XSCTREEDATA_EXPORT XSCTree : public mv::DatasetImpl
 {
 public:
     XSCTree(QString dataName, bool mayUnderive = true, const QString& guid = "") :
         mv::DatasetImpl(dataName, mayUnderive, guid)
     {
-        
     }
 
-    ~XSCTree() override { }
+    ~XSCTree() override = default;
     void init() override;
-    Dataset<mv::DatasetImpl> copy() const override
+
+    mv::Dataset<mv::DatasetImpl> copy() const override
     {
-        auto text = new XSCTree(getRawDataName());
-
-        text->setText(this->text());
-        text->indices = indices;
-
-        return text;
+        auto* treeCopy = new XSCTree(getRawDataName());
+        treeCopy->setText(text());
+        treeCopy->indices = indices;
+        return treeCopy;
     }
 
-    /**
-     * Create subset from the current selection and specify where the subset will be placed in the data hierarchy
-     * @param guiName Name of the subset in the GUI
-     * @param parentDataSet Smart pointer to parent dataset in the data hierarchy (default is below the set)
-     * @param visible Whether the subset will be visible in the UI
-     * @return Smart pointer to the created subset
-     */
-    Dataset<mv::DatasetImpl> createSubsetFromSelection(const QString& guiName, const Dataset<DatasetImpl>& parentDataSet = Dataset<mv::DatasetImpl>(), const bool& visible = true) const override
+    /** Delegate subset creation to ManiVault's data manager. */
+    mv::Dataset<mv::DatasetImpl> createSubsetFromSelection(
+        const QString& guiName,
+        const mv::Dataset<mv::DatasetImpl>& parentDataSet = mv::Dataset<mv::DatasetImpl>(),
+        const bool& visible = true) const override
     {
-        return mv::data().createSubsetFromSelection(getSelection(), toSmartPointer(), guiName, parentDataSet, visible);
+        return mv::data().createSubsetFromSelection(
+            getSelection(), toSmartPointer(), guiName, parentDataSet, visible);
     }
 
-public: // Selection
-
-    /**
-     * Get selection
-     * @return Selection indices
-     */
+    // Selection is intentionally unsupported; these overrides satisfy DatasetImpl.
     std::vector<std::uint32_t>& getSelectionIndices() override;
-
-    /**
-     * Select by indices
-     * @param indices Selection indices
-     */
     void setSelectionIndices(const std::vector<std::uint32_t>& indices) override;
-
-    /** Determines whether items can be selected */
     bool canSelect() const override;
-
-    /** Determines whether all items can be selected */
     bool canSelectAll() const override;
-
-    /** Determines whether there are any items which can be deselected */
     bool canSelectNone() const override;
-
-    /** Determines whether the item selection can be inverted (more than one) */
     bool canSelectInvert() const override;
-
-    /** Select all items */
     void selectAll() override;
-
-    /** De-select all items */
     void selectNone() override;
-
-    /** Invert item selection */
     void selectInvert() override;
-    void setTreeData(QJsonObject jsonString);
-    void setTreeLeafNames(QStringList jsonString);
+
+    /** Replace the tree and rebuild its alphabetically sorted leaf-name list. */
+    void setTreeData(QJsonObject treeData);
+
+    /** Replace the leaf-name list, preserving the supplied order. */
+    void setTreeLeafNames(QStringList leafNames);
+
+    /** Get mutable access to the stored tree JSON. */
     QJsonObject& getTreeData();
+
+    /** Get mutable access to the stored leaf-name list. */
     QStringList& getTreeLeafNames();
 
-public: // Serialization
-
-    /**
-     * Load widget action from variant
-     * @param Variant representation of the widget action
-     */
+    /** Serialize and restore this dataset and its associated raw data. */
     void fromVariantMap(const QVariantMap& variantMap) override;
-
-    /**
-        * Save widget action to variant
-        * @return Variant representation of the widget action
-        */
     QVariantMap toVariantMap() const override;
 
-    QSharedPointer<InfoAction>      _infoAction;
+    QSharedPointer<InfoAction> _infoAction;
     std::vector<unsigned int> indices;
-
 };
 
-// =============================================================================
-// Factory
-// =============================================================================
-
-class XSCTreeDataFactory : public RawDataFactory
+/** Factory used by ManiVault to create XSCTreeData raw data instances. */
+class XSCTreeDataFactory : public mv::plugin::RawDataFactory
 {
     Q_INTERFACES(mv::plugin::RawDataFactory mv::plugin::PluginFactory)
-        Q_OBJECT
-        Q_PLUGIN_METADATA(IID   "nl.BioVault.XSCTreeData"
-            FILE  "XSCTreeData.json")
+    Q_OBJECT
+    Q_PLUGIN_METADATA(IID "nl.BioVault.XSCTreeData" FILE "XSCTreeData.json")
 
 public:
-    XSCTreeDataFactory(void);
-    ~XSCTreeDataFactory(void) override {}
+    XSCTreeDataFactory();
+    ~XSCTreeDataFactory() override = default;
 
     mv::plugin::RawData* produce() override;
 };

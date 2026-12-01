@@ -1,12 +1,12 @@
-from conans import ConanFile
-from conan.tools.cmake import CMakeDeps, CMake, CMakeToolchain
-from conans.tools import save, load
-import os
 import pathlib
 import subprocess
+
+from conan.tools.cmake import CMake, CMakeDeps, CMakeToolchain
+from conans import ConanFile
+from conans.tools import load, save
+
 from rules_support import PluginBranchInfo
-from conans import tools
-import shutil
+
 
 class XSCTreeDataConan(ConanFile):
     """Class to package plugin using conan
@@ -18,8 +18,8 @@ class XSCTreeDataConan(ConanFile):
     """
 
     name = "XSCTreeData"
-    description = """Data plugin that stores cell morphology based on the .swc format."""
-    topics = ("manivault", "plugin", "data", "morphology")
+    description = """ManiVault data plugin that stores reference phylogenetic trees."""
+    topics = ("manivault", "plugin", "data", "phylogenetics")
     url = "https://github.com/ManiVaultStudio/XSCTreeData"
     author = "sbasu"  # conan recipe author
     license = "LGPL 3.0"
@@ -54,7 +54,6 @@ class XSCTreeDataConan(ConanFile):
         return None
 
     def export(self):
-        print("In export")
         # save the original source path to the directory used to build the package
         save(
             pathlib.Path(self.export_folder, "__gitpath.txt"),
@@ -65,7 +64,6 @@ class XSCTreeDataConan(ConanFile):
         # Assign a version from the branch name
         branch_info = PluginBranchInfo(self.recipe_folder)
         self.version = branch_info.version
-        # print(f"Got version: {self.version}")
 
     def requirements(self):
         if self.__get_git_path() is not None:

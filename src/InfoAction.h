@@ -1,39 +1,25 @@
 #pragma once
 
-#include "Dataset.h"
 #include "XSCTreeData.h"
 
-
+#include "actions/GroupAction.h"
 #include "actions/StringAction.h"
 #include "event/EventListener.h"
 
-namespace mv {
-    class CoreInterface;
-}
-
-using namespace mv;
-using namespace mv::gui;
-using namespace mv::util;
-
-
-class InfoAction : public GroupAction
+/** Read-only action group showing the stored tree JSON and leaf names. */
+class InfoAction : public mv::gui::GroupAction
 {
     Q_OBJECT
 
 public:
+    InfoAction(QObject* parent, XSCTree& tree);
 
-
-    InfoAction(QObject* parent, XSCTree& clusters);
-
-public: // Action getters
-
-    StringAction& getTreeInfoAction() { return _treeInfoAction; }
-    StringAction& getLeafInfoAction() { return _leafInfoAction; }
+    mv::gui::StringAction& getTreeInfoAction() { return _treeInfoAction; }
+    mv::gui::StringAction& getLeafInfoAction() { return _leafInfoAction; }
 
 protected:
-    Dataset<XSCTree>       _clusters;                  /** Clusters dataset smart pointer */
-    StringAction    _treeInfoAction;
-    StringAction    _leafInfoAction;
-
-    mv::EventListener     _eventListener;             /** Listen to HDPS events */
+    mv::Dataset<XSCTree> _clusters;
+    mv::gui::StringAction _treeInfoAction;
+    mv::gui::StringAction _leafInfoAction;
+    mv::EventListener _eventListener;
 };

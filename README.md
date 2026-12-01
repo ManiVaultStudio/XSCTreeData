@@ -1,10 +1,10 @@
 # XSCTreeData
 
-A ManiVault custom data type and raw-data plugin for reference phylogenetic trees used by cross-species comparison tools. An `XSCTree` dataset stores the tree JSON and its leaf/species names, and exposes selection and serialization behavior through the ManiVault dataset API.
+A ManiVault custom data type and raw-data plugin for reference phylogenetic trees used by cross-species comparison tools. An `XSCTree` dataset stores the tree JSON and its leaf/species names, and exposes the data through the ManiVault dataset API.
 
 ## Data model
 
-The plugin registers the `XSCTree` data type and factory. The dataset implementation provides accessors for tree structure and leaf names, supports selection operations, and serializes its content through ManiVault variant maps. The `Reference tree details` actions expose the stored JSON and leaf identifiers for inspection. This repository defines the storage type; loading external formats is handled by a loader such as [`XSCLoaderPlugin`](../XSCLoaderPlugin/README.md).
+The plugin registers the `XSCTree` data type and factory. The dataset implementation provides accessors for tree structure and leaf names, reports selection as unsupported, and serializes its content through ManiVault variant maps. The `Reference tree details` actions expose the stored JSON and leaf identifiers for inspection. This repository defines the storage type; loading external formats is handled by a loader such as [`XSCLoaderPlugin`](../XSCLoaderPlugin/README.md).
 
 ## Follow the implementation
 
@@ -16,9 +16,9 @@ The plugin registers the `XSCTree` data type and factory. The dataset implementa
 
 ## Build
 
-Build with CMake 3.22+ in a ManiVault development environment with Qt 6 Widgets and WebEngineWidgets, ManiVault Core, and QtTooltipKit. The target requests C++17.
+Build with CMake 3.22+ in a ManiVault development environment with Qt 6 Network, Widgets, and WebEngineWidgets, ManiVault Core, and QtTooltipKit. The target requests C++17.
 
 ```powershell
-cmake -S . -B build -DManiVault_INSTALL_DIR="C:/Path/To/ManiVault"
+cmake -S . -B build -DManiVault_DIR="C:/Path/To/ManiVault/cmake/mv"
 cmake --build build --config Release
 ```

@@ -8,7 +8,6 @@ PROJECT("XSCTreeData")
 # -----------------------------------------------------------------------------
 # CMake Options
 # -----------------------------------------------------------------------------
-set(CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/cmake)
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 set(CMAKE_AUTOMOC ON)
 
@@ -25,9 +24,9 @@ include(GenerateExportHeader)
 # -----------------------------------------------------------------------------
 # Dependencies
 # -----------------------------------------------------------------------------
-find_package(Qt6 COMPONENTS Widgets WebEngineWidgets REQUIRED)
+find_package(Qt6 COMPONENTS Network Widgets WebEngineWidgets REQUIRED)
 
-find_package(ManiVault COMPONENTS Core CONFIG QUIET)
+find_package(ManiVault COMPONENTS Core CONFIG REQUIRED)
 
 # -----------------------------------------------------------------------------
 # Source files
@@ -95,6 +94,7 @@ set_target_properties(${PROJECT_NAME} PROPERTIES PUBLIC_HEADER "${PLUGIN_HEADERS
 # -----------------------------------------------------------------------------
 # Link to Qt libraries
 target_link_libraries(${PROJECT_NAME} PRIVATE Qt6::Widgets)
+target_link_libraries(${PROJECT_NAME} PRIVATE Qt6::Network)
 target_link_libraries(${PROJECT_NAME} PRIVATE Qt6::WebEngineWidgets)
 
 # Link to ManiVault and data plugins
