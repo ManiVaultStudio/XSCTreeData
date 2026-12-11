@@ -169,7 +169,6 @@ void XSCTree::selectInvert()
 void XSCTree::setTreeData(QJsonObject jsonString)
 {
     getRawData<XSCTreeData>()->setTreeDataRaw(jsonString);
-    //getRawData<XSCTreeData>()->changed();
 }
 void XSCTree::setTreeLeafNames(QStringList jsonString)
 {
