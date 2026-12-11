@@ -35,9 +35,9 @@ void XSCTreeData::fromVariantMap(const QVariantMap& variantMap)
 }
 
 QVariantMap XSCTreeData::toVariantMap() const
-{ 
+{
     QVariantMap variantMap = RawData::toVariantMap();
-    
+
     QJsonDocument doc(_data);
 
     variantMap["CSV:TreeData"] = doc.toJson();
@@ -82,16 +82,12 @@ Dataset<DatasetImpl> XSCTreeData::createDataSet(const QString& guid /*= ""*/) co
 
 void XSCTreeData::setTreeDataRaw(QJsonObject jsonString)
 {
-    //sortJsonObject(jsonString);
 
-    
-    //qDebug() << "**************************************************";
+
     _data = jsonString;
     _leafNames.clear();
     _leafNames = getNames(_data);
     _leafNames.sort();
-    //std::cout<< "Species names: " << _speciesNames.join(", ").toStdString() << std::endl;
-    //qDebug() << "**************************************************";
 
 }
 
@@ -110,7 +106,7 @@ QStringList& XSCTreeData::getTreeLeafNamesRaw()
     return _leafNames;
 }
 
-XSCTreeDataFactory::XSCTreeDataFactory() 
+XSCTreeDataFactory::XSCTreeDataFactory()
 {
     setIconByName("sitemap");
 }
@@ -172,10 +168,7 @@ void XSCTree::selectInvert()
 
 void XSCTree::setTreeData(QJsonObject jsonString)
 {
-    //qDebug() << "%%3ItsSetting3%%";
     getRawData<XSCTreeData>()->setTreeDataRaw(jsonString);
-    //qDebug()<< "jsonString"<<jsonString;
-    //qDebug() << "%%3ItsSetting3%%";
     //getRawData<XSCTreeData>()->changed();
 }
 void XSCTree::setTreeLeafNames(QStringList jsonString)

@@ -48,11 +48,7 @@ InfoAction::InfoAction(QObject* parent, XSCTree& clusters) :
         QString textleaf = _clusters->getTreeLeafNames().join("\n");
         _leafInfoAction.setString(textleaf);
 
-        //qDebug() << "%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%";
 
-        //qDebug() << QJsonDocument(_clusters->getTreeData()).toJson();
-        //qDebug() << "Species names: " << textleaf ;
-        //qDebug() << "%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%";
 
     };
 
