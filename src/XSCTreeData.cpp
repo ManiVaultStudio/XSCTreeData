@@ -40,7 +40,7 @@ QVariantMap XSCTreeData::toVariantMap() const
 
     QJsonDocument doc(_data);
 
-    variantMap["CSV:TreeData"] = doc.toJson();
+    variantMap["CSV:TreeData"] = doc.toJson(QJsonDocument::Compact);
 
     return variantMap;
 }
@@ -84,8 +84,7 @@ void XSCTreeData::setTreeDataRaw(QJsonObject jsonString)
 {
 
 
-    _data = jsonString;
-    _leafNames.clear();
+    _data = std::move(jsonString);
     _leafNames = getNames(_data);
     _leafNames.sort();
 
@@ -93,7 +92,7 @@ void XSCTreeData::setTreeDataRaw(QJsonObject jsonString)
 
 void XSCTreeData::setTreeLeafNamesRaw(QStringList jsonString)
 {
-    _leafNames = jsonString;
+    _leafNames = std::move(jsonString);
 }
 
 QJsonObject& XSCTreeData::getTreeDataRaw()
